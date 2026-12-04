@@ -1,0 +1,2 @@
+classifier__metric,classifier__n_neighbors,classifier__p,classifier__weights
+minkowski,21,2,distance

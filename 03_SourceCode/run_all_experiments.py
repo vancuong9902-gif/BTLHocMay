@@ -43,40 +43,127 @@ print("=" * 60)
 print("RECREATING ALL 4 MODELS")
 print("=" * 60)
 
+# ============================================================
+# 1. GRIDSEARCHCV FOR ALL 4 MODELS
+# ============================================================
+
+print("=" * 60)
+print("GRIDSEARCHCV FOR ALL 4 MODELS")
+print("=" * 60)
+
+cv_scoring = 'roc_auc'
+
 # 1.1 Baseline Logistic Regression
-print("\n1. Baseline Logistic Regression...")
+print("\n1. GridSearchCV - Logistic Regression...")
 lr_pipeline = Pipeline(steps=[
     ('preprocessor', get_preprocessor_pipeline()),
-    ('classifier', LogisticRegression(class_weight='balanced', random_state=42, max_iter=1000))
+    ('classifier', LogisticRegression(random_state=42, max_iter=1000))
 ])
-lr_pipeline.fit(X_train, y_train)
-joblib.dump(lr_pipeline, os.path.join(base_dir, 'models', 'best_lr.joblib'))
-
-# 1.2 k-NN (from previous GridSearchCV)
-print("2. k-NN...")
-knn_results = pd.read_csv(os.path.join(results_dir, 'knn_gridsearch_results.csv'))
-best_knn_idx = knn_results['rank_test_score'].idxmin()
-best_knn_params = {
-    'n_neighbors': int(knn_results.loc[best_knn_idx, 'param_classifier__n_neighbors']),
-    'weights': knn_results.loc[best_knn_idx, 'param_classifier__weights'],
-    'p': int(knn_results.loc[best_knn_idx, 'param_classifier__p']),
-    'metric': 'minkowski'
+param_grid_lr = {
+    'classifier__C': [0.01, 0.1, 1, 10, 100],
+    'classifier__class_weight': ['balanced']
 }
+lr_grid = GridSearchCV(
+    estimator=lr_pipeline,
+    param_grid=param_grid_lr,
+    scoring=cv_scoring, cv=cv, n_jobs=-1, refit=True,
+    return_train_score=True, verbose=1
+)
+lr_grid.fit(X_train, y_train)
+lr_pipeline = lr_grid.best_estimator_
+joblib.dump(lr_pipeline, os.path.join(base_dir, 'models', 'best_lr.joblib'))
+pd.DataFrame([lr_grid.best_params_]).to_csv(
+    os.path.join(results_dir, 'lr_best_params.csv'), index=False
+)
+print(f"   Best LR params: {lr_grid.best_params_}")
+print(f"   Best CV ROC-AUC: {lr_grid.best_score_:.4f}")
+
+# 1.2 k-NN
+print("\n2. GridSearchCV - k-NN...")
 knn_pipeline = Pipeline(steps=[
     ('preprocessor', get_preprocessor_pipeline()),
-    ('classifier', KNeighborsClassifier(**best_knn_params))
+    ('classifier', KNeighborsClassifier())
 ])
-knn_pipeline.fit(X_train, y_train)
+param_grid_knn = {
+    'classifier__n_neighbors': [3, 5, 7, 9, 11, 15, 21],
+    'classifier__weights': ['uniform', 'distance'],
+    'classifier__p': [1, 2],
+    'classifier__metric': ['minkowski']
+}
+knn_grid = GridSearchCV(
+    estimator=knn_pipeline,
+    param_grid=param_grid_knn,
+    scoring=cv_scoring, cv=cv, n_jobs=-1, refit=True,
+    return_train_score=True, verbose=1
+)
+knn_grid.fit(X_train, y_train)
+knn_pipeline = knn_grid.best_estimator_
 joblib.dump(knn_pipeline, os.path.join(base_dir, 'models', 'best_knn.joblib'))
-print(f"   Best k-NN params: {best_knn_params}")
+pd.DataFrame(knn_grid.cv_results_).to_csv(
+    os.path.join(results_dir, 'knn_gridsearch_results.csv'), index=False
+)
+pd.DataFrame([knn_grid.best_params_]).to_csv(
+    os.path.join(results_dir, 'knn_best_params.csv'), index=False
+)
+print(f"   Best k-NN params: {knn_grid.best_params_}")
+print(f"   Best CV ROC-AUC: {knn_grid.best_score_:.4f}")
 
-# 1.3 Linear SVM (already saved)
-print("3. Linear SVM (loaded)...")
-best_svm_linear = joblib.load(os.path.join(base_dir, 'models', 'best_svm_linear.joblib'))
+# 1.3 Linear SVM
+print("\n3. GridSearchCV - Linear SVM...")
+svm_linear_pipeline = Pipeline(steps=[
+    ('preprocessor', get_preprocessor_pipeline()),
+    ('classifier', SVC(kernel='linear', probability=True, random_state=42))
+])
+param_grid_svm_linear = {
+    'classifier__C': [0.01, 0.1, 1, 10, 100],
+    'classifier__class_weight': ['balanced']
+}
+svm_linear_grid = GridSearchCV(
+    estimator=svm_linear_pipeline,
+    param_grid=param_grid_svm_linear,
+    scoring=cv_scoring, cv=cv, n_jobs=-1, refit=True,
+    return_train_score=True, verbose=1
+)
+svm_linear_grid.fit(X_train, y_train)
+best_svm_linear = svm_linear_grid.best_estimator_
+joblib.dump(best_svm_linear, os.path.join(base_dir, 'models', 'best_svm_linear.joblib'))
+pd.DataFrame(svm_linear_grid.cv_results_).to_csv(
+    os.path.join(results_dir, 'svm_linear_gridsearch_results.csv'), index=False
+)
+pd.DataFrame([svm_linear_grid.best_params_]).to_csv(
+    os.path.join(results_dir, 'svm_linear_best_params.csv'), index=False
+)
+print(f"   Best Linear SVM params: {svm_linear_grid.best_params_}")
+print(f"   Best CV ROC-AUC: {svm_linear_grid.best_score_:.4f}")
 
-# 1.4 RBF SVM (already saved)
-print("4. RBF SVM (loaded)...")
-best_svm_rbf = joblib.load(os.path.join(base_dir, 'models', 'best_svm_rbf.joblib'))
+# 1.4 RBF SVM
+print("\n4. GridSearchCV - RBF SVM...")
+svm_rbf_pipeline = Pipeline(steps=[
+    ('preprocessor', get_preprocessor_pipeline()),
+    ('classifier', SVC(kernel='rbf', probability=True, random_state=42))
+])
+param_grid_svm_rbf = {
+    'classifier__C': [0.1, 1, 10, 100],
+    'classifier__gamma': ['scale', 0.01, 0.1, 1],
+    'classifier__class_weight': ['balanced']
+}
+svm_rbf_grid = GridSearchCV(
+    estimator=svm_rbf_pipeline,
+    param_grid=param_grid_svm_rbf,
+    scoring=cv_scoring, cv=cv, n_jobs=-1, refit=True,
+    return_train_score=True, verbose=1
+)
+svm_rbf_grid.fit(X_train, y_train)
+best_svm_rbf = svm_rbf_grid.best_estimator_
+joblib.dump(best_svm_rbf, os.path.join(base_dir, 'models', 'best_svm_rbf.joblib'))
+pd.DataFrame(svm_rbf_grid.cv_results_).to_csv(
+    os.path.join(results_dir, 'svm_rbf_gridsearch_results.csv'), index=False
+)
+pd.DataFrame([svm_rbf_grid.best_params_]).to_csv(
+    os.path.join(results_dir, 'svm_rbf_best_params.csv'), index=False
+)
+print(f"   Best RBF SVM params: {svm_rbf_grid.best_params_}")
+print(f"   Best CV ROC-AUC: {svm_rbf_grid.best_score_:.4f}")
 
 # ============================================================
 # 2. CROSS-VALIDATION FOR ALL MODELS (5-fold, all metrics)
@@ -169,6 +256,13 @@ print("Saved: test_comparison.csv")
 
 # 4.3 Full Comparison
 full_rows = []
+test_key_map = {
+    'roc_auc': 'ROC-AUC',
+    'recall': 'Recall',
+    'f1': 'F1-Score',
+    'precision': 'Precision',
+    'accuracy': 'Accuracy'
+}
 for name in ['Logistic Regression', 'k-NN', 'Linear SVM', 'RBF SVM']:
     cv_res = models_cv[name]
     test_res = test_metrics[name]
@@ -176,7 +270,7 @@ for name in ['Logistic Regression', 'k-NN', 'Linear SVM', 'RBF SVM']:
     for metric in ['roc_auc', 'recall', 'f1', 'precision', 'accuracy']:
         scores = cv_res[f'test_{metric}']
         row[f'CV {metric.upper()} (Mean±Std)'] = f'{scores.mean():.4f}±{scores.std():.4f}'
-        row[f'Test {metric.upper()}'] = f'{test_res[metric.upper()]:.4f}'
+        row[f'Test {metric.upper()}'] = f'{test_res[test_key_map[metric]]:.4f}'
     full_rows.append(row)
 full_df = pd.DataFrame(full_rows)
 full_df.to_csv(os.path.join(results_dir, 'model_comparison.csv'), index=False)
@@ -356,7 +450,7 @@ print("  Linear SVM: C...")
 svm_linear_param_range = [0.001, 0.01, 0.1, 1, 10, 100, 1000]
 svm_linear_pipeline_for_val = Pipeline(steps=[
     ('preprocessor', get_preprocessor_pipeline()),
-    ('classifier', CalibratedClassifierCV(LinearSVC(random_state=42, max_iter=5000), cv=3, method='sigmoid'))
+    ('classifier', CalibratedClassifierCV(LinearSVC(random_state=42, max_iter=5000, class_weight='balanced'), cv=3, method='sigmoid'))
 ])
 plot_validation_curve(
     svm_linear_pipeline_for_val,
@@ -367,10 +461,10 @@ plot_validation_curve(
 
 # 8.3 RBF SVM: C (with best gamma)
 print("  RBF SVM: C...")
-best_gamma = joblib.load(os.path.join(results_dir, 'svm_rbf_best_params.csv'))['classifier__gamma'].iloc[0]
+best_gamma = pd.read_csv(os.path.join(results_dir, 'svm_rbf_best_params.csv'))['classifier__gamma'].iloc[0]
 svm_rbf_pipeline_for_val = Pipeline(steps=[
     ('preprocessor', get_preprocessor_pipeline()),
-    ('classifier', SVC(kernel='rbf', gamma=best_gamma, probability=True, random_state=42))
+    ('classifier', SVC(kernel='rbf', gamma=best_gamma, probability=True, random_state=42, class_weight='balanced'))
 ])
 svm_rbf_param_range = [0.01, 0.1, 1, 10, 100, 1000]
 plot_validation_curve(
@@ -394,8 +488,8 @@ summary = {
     'cv_results': {},
     'test_results': test_metrics,
     'best_params': {
-        'Logistic Regression': {'class_weight': 'balanced', 'random_state': 42, 'max_iter': 1000},
-        'k-NN': best_knn_params,
+        'Logistic Regression': lr_grid.best_params_,
+        'k-NN': knn_grid.best_params_,
         'Linear SVM': pd.read_csv(os.path.join(results_dir, 'svm_linear_best_params.csv')).iloc[0].to_dict(),
         'RBF SVM': pd.read_csv(os.path.join(results_dir, 'svm_rbf_best_params.csv')).iloc[0].to_dict()
     }

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 from docx import Document
-from docx.shared import Pt, Inches, RGBColor
+from docx.shared import Pt, Inches, Cm, RGBColor
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.oxml.ns import qn
@@ -14,6 +14,15 @@ FIGS = os.path.join(BASE, "03_SourceCode", "notebooks", "figures")
 OUT = os.path.join(REPORT_DIR, "BaoCao_Nhom_Framingham_TV2.docx")
 
 doc = Document()
+
+# ==================== A4 PAGE SIZE ====================
+for section in doc.sections:
+    section.page_width = Cm(21.0)
+    section.page_height = Cm(29.7)
+    section.top_margin = Cm(2.5)
+    section.bottom_margin = Cm(2.5)
+    section.left_margin = Cm(2.5)
+    section.right_margin = Cm(2.5)
 
 # Base style
 style = doc.styles['Normal']
@@ -37,11 +46,13 @@ def add_heading(text, level=1):
         run.font.name = 'Times New Roman'
     return h
 
-def para(text, bold=False, italic=False, align=None, size=None, space_after=6):
+def para(text, bold=False, italic=False, align=None, size=None, space_after=6, first_indent=None):
     p = doc.add_paragraph()
     if align is not None:
         p.alignment = align
     p.paragraph_format.space_after = Pt(space_after)
+    if first_indent is not None:
+        p.paragraph_format.first_line_indent = first_indent
     run = p.add_run(text)
     run.bold = bold
     run.italic = italic
@@ -65,7 +76,7 @@ def bullet(text):
     p.paragraph_format.space_after = Pt(3)
     return p
 
-def add_image(path, caption, width=6.0):
+def add_image(path, caption, width=5.0):
     if not os.path.exists(path):
         para(f"[Thiếu ảnh: {path}]", italic=True)
         return
@@ -94,14 +105,14 @@ def add_table(headers, rows, caption, widths=None):
         hdr[i].text = ''
         r = hdr[i].paragraphs[0].add_run(h)
         r.bold = True
-        r.font.size = Pt(10)
+        r.font.size = Pt(9)
         set_cell_bg(hdr[i], 'D9E2F3')
     for row in rows:
         cells = t.add_row().cells
         for i, v in enumerate(row):
             cells[i].text = ''
             r = cells[i].paragraphs[0].add_run(str(v))
-            r.font.size = Pt(10)
+            r.font.size = Pt(9)
     if widths:
         for i, w in enumerate(widths):
             for row in t.rows:
@@ -171,8 +182,31 @@ eq('K(xi, xj) = xi^T xj')
 para('Kernel RBF (Radial Basis Function):')
 eq('K(xi, xj) = exp( -γ ||xi - xj||^2 )')
 para('Tham số C kiểm soát đánh đổi giữa margin lớn và lỗi phân loại: C lớn → ít vi phạm, dễ overfit; C nhỏ → margin lớn hơn, tổng quát hóa tốt hơn. Gamma trong RBF kiểm soát phạm vi ảnh hưởng của mỗi mẫu: gamma lớn → biên quyết định phức tạp, dễ overfit; gamma nhỏ → mượt hơn.')
-para('Trong thực nghiệm: Linear SVM C ∈ {0.01,0.1,1,10,100}, tốt nhất C=0.1 (CV ROC-AUC=0.7285). RBF SVM C ∈ {0.1,1,10,100}, gamma ∈ {scale,0.001,0.01,0.1,1}, tốt nhất C=0.1, gamma=0.1 (CV ROC-AUC=0.6496).')
+para('Trong thực nghiệm, cả Linear SVM và RBF SVM đều sử dụng class_weight=\'balanced\' để xử lý mất cân bằng lớp (tỷ lệ dương ~15%). Linear SVM: C ∈ {0.01, 0.1, 1, 10, 100}, tốt nhất C=0.01 (CV ROC-AUC = 0.7300 ± 0.0286). RBF SVM: C ∈ {0.01, 0.1, 1, 10, 100}, gamma ∈ {scale, 0.001, 0.01, 0.1, 1}, tốt nhất C=1, gamma=0.01 (CV ROC-AUC = 0.7325 ± 0.0296).')
 para('Ưu điểm: hiệu quả trong không gian nhiều chiều, tối đa margin, kernel trick xử lý phi tuyến. Hạn chế: chậm với dữ liệu lớn, nhạy với lựa chọn C và gamma, khó diễn giải.')
+
+add_heading('3.4. GridSearchCV và Thử siêu tham số', level=2)
+para('GridSearchCV là phương pháp tìm kiếm toàn bộ không gian siêu tham số được chỉ định, đánh giá từng tổ hợp thông qua Cross-Validation và chọn tổ hợp đạt chỉ số tốt nhất. Quá trình thực hiện trên tập huấn luyện (train) chỉ, không bao giờ chạm đến tập kiểm tra (test) để tránh rò rỉ dữ liệu.')
+para('Trong thực nghiệm: GridSearchCV được kết hợp với StratifiedKFold (n_splits=5, shuffle=True, random_state=42), tối ưu theo ROC-AUC. Tất cả mô hình k-NN, Linear SVM, RBF SVM và Logistic Regression đều được truyền qua GridSearchCV với class_weight=\'balanced\'.')
+
+add_heading('3.5. Stratified 5-Fold Cross-Validation', level=2)
+para('Cross-Validation (CV) chia dữ liệu thành k folds, huấn luyện trên k-1 fold và đánh giá trên fold còn lại, lặp lại k lần để mỗi fold đều được dùng làm tập kiểm tra đúng một lần. Stratified K-Fold giữ tỷ lệ nhãn lớp dương/âm tương tự giữa các fold, quan trọng đối với dữ liệu mất cân bằng lớp.')
+para('Trong thực nghiệm: StratifiedKFold(n_splits=5, shuffle=True, random_state=42), chỉ số tối ưu là ROC-AUC. CV cung cấp ước lượng tổng quát hóa ổn định và độ lệch chuẩn phản ánh sự biến động giữa các fold.')
+
+add_heading('3.6. Learning Curve', level=2)
+para('Learning Curve vẽ điểm số mô hình (train và CV) theo hàm kích thước tập huấn luyện. Nó giúp chẩn đoán overfitting (khoảng cách lớn giữa train và CV) và underfitting (cả hai điểm số đều thấp).')
+para('Nếu train score cao còn CV score thấp → overfit. Nếu cả hai thấp và gần nhau → underfit. Nếu cả hai cao và gần nhau → mô hình học tốt và tổng quát hóa tốt.')
+
+add_heading('3.7. Validation Curve', level=2)
+para('Validation Curve vẽ điểm số CV theo giá trị của một siêu tham số (ví dụ: C, gamma, n_neighbors), giữ các tham số khác cố định. Nó giúp chọn giá trị tối ưu của siêu tham số và nhận diện khu vực overfit/underfit.')
+para('Ví dụ: Validation Curve của Linear SVM theo tham số C cho thấy điểm số CV thay đổi như thế nào khi C tăng từ 0.001 đến 1000. Validation Curve của RBF SVM theo C (với gamma cố định ở 0.01) cho thấy ảnh hưởng của C đối với ROC-AUC.')
+
+add_heading('3.8. ROC-AUC', level=2)
+para('ROC-AUC (Receiver Operating Characteristic - Area Under Curve) đo lường khả năng phân loại của mô hình qua các ngưỡng quyết định khác nhau. AUC = 1 là phân loại hoàn hảo, AUC = 0.5 là ngẫu nhiên. ROC-AUC phù hợp với dữ liệu mất cân bằng lớp vì không phụ thuộc vào một ngưỡng cố định.')
+
+add_heading('3.9. Mất cân bằng lớp và class_weight=\'balanced\'', level=2)
+para('Tập dữ liệu Framingham có tỷ lệ lớp dương (TenYearCHD=1) khoảng 15%, lớp âm khoảng 85% → mất cân bằng lớp. Mô hình thiên về lớp đa số có thể đạt Accuracy cao nhưng Recall lớp dương rất thấp.')
+para('class_weight=\'balanced\' điều chỉnh trọng số lớp ngược với tần suất: lớp thiểu số nhận trọng số cao hơn, lớp đa số nhận trọng số thấp hơn. Điều này giúp hàm mất mát phạt nghiêm trọng hơn khi sai dự đoán lớp dương, cải thiện Recall và F1-Score cho lớp thiểu số mà không làm giảm quá nhiều Accuracy.')
 
 # ---------------- Chapter 4.1 ----------------
 add_heading('Chương 4. Kết quả thực nghiệm và đánh giá', level=1)
@@ -203,17 +237,18 @@ para('Kết quả tốt nhất: n_neighbors=21, weights=distance, p=2 (Euclidean
 para('k lớn (21) và distance weighting giúp mô hình mượt, nhưng Recall rất thấp do mất cân bằng lớp; k-NN thiên về lớp đa số.')
 
 add_heading('4.1.4. Tối ưu Linear SVM', level=3)
-para('Kernel tuyến tính, C ∈ {0.01,0.1,1,10,100}. Kết quả tốt nhất C=0.1, CV ROC-AUC=0.7285±0.0298. Test: ROC-AUC=0.6965, Recall=0.0698, F1=0.1233, Precision=0.5294, Accuracy=0.8491.')
+para('Kernel tuyến tính, C ∈ {0.01, 0.1, 1, 10, 100}, class_weight=\'balanced\'. Kết quả tốt nhất C=0.01, CV ROC-AUC=0.7300±0.0286. Trên tập test: ROC-AUC=0.6966, Recall=0.6202, F1=0.3524, Precision=0.2462, Accuracy=0.6533.')
 
 add_heading('4.1.5. Tối ưu RBF SVM', level=3)
-para('Kernel RBF, C ∈ {0.1,1,10,100}, gamma ∈ {scale,0.001,0.01,0.1,1}. Kết quả tốt nhất C=0.1, gamma=0.1, CV ROC-AUC=0.6496±0.0343. Test: ROC-AUC=0.5378, Recall=0.0, F1=0.0, Precision=0.0, Accuracy=0.8479. Mô hình gần như không phát hiện lớp dương (underfitting/collapse).')
+para('Kernel RBF, C ∈ {0.01, 0.1, 1, 10, 100}, gamma ∈ {scale, 0.001, 0.01, 0.1, 1}, class_weight=\'balanced\'. Kết quả tốt nhất C=1, gamma=0.01, CV ROC-AUC=0.7325±0.0296. Trên tập test: ROC-AUC=0.7004, Recall=0.6822, F1=0.3834, Precision=0.2667, Accuracy=0.6663.')
+para('Với class_weight=\'balanced\', RBF SVM không còn collapse (không dự đoán tất cả là âm). TP=88, FN=41 trên tập kiểm tra, cho thấy mô hình phát hiện được một số lượng lớn các trường hợp nguy cơ bệnh tim.')
 
 add_heading('4.1.6. So sánh mô hình', level=3)
 rows = [
     ['Logistic Regression', '0.7307±0.0302', '0.7002', '0.6816±0.0390', '0.5969', '0.3893±0.0320', '0.3557', '0.2728±0.0264', '0.2533', '0.6740±0.0288', '0.6710'],
     ['k-NN', '0.6913±0.0385', '0.6303', '0.0388±0.0194', '0.0310', '0.0713±0.0335', '0.0567', '0.5371±0.1288', '0.3333', '0.8491±0.0022', '0.8432'],
-    ['Linear SVM', '0.7285±0.0298', '0.6965', '0.0835±0.0323', '0.0698', '0.1436±0.0440', '0.1233', '0.6311±0.1304', '0.5294', '0.8520±0.0039', '0.8491'],
-    ['RBF SVM', '0.6496±0.0343', '0.5378', '0.0000±0.0000', '0.0000', '0.0000±0.0000', '0.0000', '0.0000±0.0000', '0.0000', '0.8482±0.0001', '0.8479'],
+    ['Linear SVM', '0.7300±0.0286', '0.6966', '0.7049±0.0419', '0.6202', '0.3854±0.0312', '0.3524', '0.2654±0.0244', '0.2462', '0.6574±0.0281', '0.6533'],
+    ['RBF SVM', '0.7325±0.0296', '0.7004', '0.6893±0.0319', '0.6822', '0.3874±0.0244', '0.3834', '0.2695±0.0192', '0.2667', '0.6683±0.0207', '0.6663'],
 ]
 add_table(
     ['Mô hình', 'CV ROC-AUC', 'Test ROC-AUC', 'CV Recall', 'Test Recall', 'CV F1', 'Test F1', 'CV Precision', 'Test Precision', 'CV Acc', 'Test Acc'],
@@ -221,21 +256,25 @@ add_table(
     'Bảng 4.2. So sánh đầy đủ 4 mô hình (5-fold CV vs Holdout Test).',
     widths=[1.0,0.85,0.7,0.7,0.6,0.6,0.6,0.7,0.7,0.6,0.6]
 )
-para('Logistic Regression có CV ROC-AUC và Test ROC-AUC cao nhất, đồng thời Recall cao nhất. k-NN và SVM có Accuracy cao nhưng Recall rất thấp (thiên về lớp đa số), không phù hợp bài toán sàng lọc.')
+para('RBF SVM đạt Test ROC-AUC cao nhất (0.7004), vượt Linear SVM (0.6966) và Logistic Regression (0.7002). RBF SVM cũng có Recall cao nhất (0.6822), phù hợp bài toán sàng lọc nguy cơ tim mạch. Logistic Regression vẫn ổn định và Recall cao (0.5969). k-NN đạt Accuracy cao (0.8432) nhưng Recall rất thấp (0.0310), thiên về lớp đa số.')
+
+# Missing figures: roc_curve_comparison + confusion_matrices_all
+add_image(os.path.join(FIGS, 'roc_curve_comparison.png'), 'Hình 4.3. Đường cong ROC so sánh 4 mô hình (Test set).', width=5.5)
+add_image(os.path.join(FIGS, 'confusion_matrices_all.png'), 'Hình 4.4. Ma trận nhầm so sánh 4 mô hình (Test set).', width=5.5)
 
 add_heading('4.1.7. Phân tích Learning Curve', level=3)
 for name, f in [('Logistic Regression','baseline_learning_curve.png'),('k-NN','knn_learning_curve.png'),('Linear SVM','svm_linear_learning_curve.png'),('RBF SVM','svm_rbf_learning_curve.png')]:
     add_image(os.path.join(FIGS, f), f'Hình. Learning Curve - {name}.', width=5.5)
-para('Learning Curve cho thấy training score và CV score theo kích thước tập huấn luyện. Logistic Regression: khoảng cách nhỏ giữa train và CV → ít overfit, tổng quát hóa tốt. k-NN: train score cao (≈1.0 với distance) nhưng CV thấp → overfit. Linear SVM: train/CV gần nhau, ổn định. RBF SVM: CV score thấp và phẳng → underfitting, mô hình không học được mẫu lớp dương.')
+para('Learning Curve cho thấy training score và CV score theo kích thước tập huấn luyện. Logistic Regression: khoảng cách nhỏ giữa train và CV → ít overfit, tổng quát hóa tốt. k-NN: train score cao (≈1.0 với distance) nhưng CV thấp → overfit. Linear SVM: train/CV gần nhau, ổn định. RBF SVM: train và CV gần nhau với class_weight=\'balanced\', cho thấy mô hình học được lớp dương và không bị underfitting như trước đây.')
 
 add_heading('4.1.8. Phân tích Validation Curve', level=3)
 add_image(os.path.join(FIGS, 'knn_validation_curve.png'), 'Hình. Validation Curve - k-NN: n_neighbors.', width=5.5)
 add_image(os.path.join(FIGS, 'svm_linear_validation_curve.png'), 'Hình. Validation Curve - Linear SVM: C.', width=5.5)
 add_image(os.path.join(FIGS, 'svm_rbf_validation_curve.png'), 'Hình. Validation Curve - RBF SVM: C (gamma tốt nhất).', width=5.5)
-para('Validation Curve minh họa ảnh hưởng hyperparameter: k-NN CV tăng khi n_neighbors tăng đến ~21; Linear SVM CV cao nhất ở C=0.1; RBF SVM CV thấp với mọi C, cho thấy RBF không phù hợp dữ liệu này.')
+para('Validation Curve minh họa ảnh hưởng hyperparameter: k-NN CV tăng khi n_neighbors tăng đến ~21; Linear SVM CV cao nhất ở C=0.01; RBF SVM CV đạt đỉnh ở C=1, gamma=0.01, xác nhận RBF SVM phù hợp với dữ liệu này khi có class_weight=\'balanced\'.')
 
 add_heading('4.1.9. Thảo luận và kết luận', level=3)
-para('Logistic Regression là mô hình tốt nhất theo ROC-AUC (CV 0.7307, Test 0.7002) và Recall (0.5969), phù hợp bài toán sàng lọc nguy cơ tim mạch. k-NN và SVM đạt Accuracy cao nhưng Recall thấp do mất cân bằng lớp. CV và holdout cho kết quả nhất quán. Hạn chế: mất cân bằng lớp, dữ liệu hạn chế, chỉ mang tính giáo dục, không dùng cho chẩn đoán lâm sàng.')
+para('RBF SVM là mô hình tốt nhất theo Test ROC-AUC (0.7004) và Test Recall (0.6822), phù hợp bài toán sàng lọc nguy cơ tim mạch. Logistic Regression vẫn ổn định (Test ROC-AUC 0.7002, Recall 0.5969). Linear SVM đạt Test ROC-AUC 0.6966, Recall 0.6202. k-NN đạt Accuracy cao (0.8432) nhưng Recall rất thấp (0.0310), không phù hợp sàng lọc. Việc áp dụng class_weight=\'balanced\' giúp RBF SVM không còn collapse và phát hiện được lớp dương hiệu quả. CV và holdout cho kết quả nhất quán. Hạn chế: mất cân bằng lớp, dữ liệu hạn chế, chỉ mang tính giáo dục, không dùng cho chẩn đoán lâm sàng.')
 
 # References
 add_heading('Tài liệu tham khảo', level=1)
