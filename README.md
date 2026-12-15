@@ -1,27 +1,28 @@
 # Bài Tập Lớn Học Máy - Dự đoán bệnh tim mạch (Framingham Heart Study)
 
 ## 📋 Mô tả dự án
-Dự án sử dụng bộ dữ liệu **Framingham Heart Study** để xây dựng mô hình học máy dự đoán nguy cơ mắc bệnh tim mạch vành (Coronary Heart Disease - CHD) trong 10 năm.
+Dự án của **Nhóm 02 (Lớp 69CS1 & 69CS2)** — Giảng viên hướng dẫn: **Đào Cường**, sử dụng bộ dữ liệu **Framingham Heart Study** để xây dựng mô hình học máy dự đoán nguy cơ mắc bệnh tim mạch vành (Coronary Heart Disease - CHD) trong 10 năm.
 
 ## 📁 Cấu trúc thư mục
 ```
 BTLHocMay/
 ├── 01_Report/
-│   ├── BaoCao_Nhom_Framingham_TV1.docx   # Bản nháp Chương 1 & Mục 2.2-2.3 Chương 2 (TV1)
-│   ├── BaoCao_Nhom_Framingham_TV2.docx   # Bản nháp Chương 3 & Mục 4.1 Chương 4 (TV2)
-│   └── Bao_cao_BTL_[Tên_Nhom].pdf        # Báo cáo tổng hợp cuối cùng (15-25 trang)
+│   ├── Bao_cao_BTL_Nhom02.docx           # Báo cáo tổng hợp hoàn chỉnh (5 Chương + Mục lục)
+│   └── Bao_cao_BTL_Nhom02.pdf            # Bản xuất PDF nộp LMS
 ├── 02_Slide/
-│   └── Slide_Thuyet_trinh_[Tên_Nhom].pdf # Slide thuyết trình (12-15 trang)
+│   ├── Slide_Thuyet_trinh_Nhom02.pptx    # Slide thuyết trình (15 trang)
+│   └── Slide_Thuyet_trinh_Nhom02.pdf     # Bản xuất PDF Slide thuyết trình
 ├── 03_SourceCode/
 │   ├── data/
-│   │   └── framingham.csv                # Dữ liệu gốc Framingham (4,240 x 16)
+│   │   ├── framingham.csv                # Dữ liệu gốc Framingham (4,240 x 16)
+│   │   └── new_patients.csv              # Dữ liệu mẫu 5 bệnh nhân để chạy thử suy luận
 │   ├── src/
 │   │   ├── __init__.py
-│   │   └── features.py                   # Tạo 3 đặc trưng mới & Pipeline chống Data Leakage
+│   │   └── features.py                   # Tạo 3 đặc trưng mới, Pipeline chống Data Leakage & phân tầng 3 mức
 │   ├── notebooks/
-│   │   ├── figures/                      # Biểu đồ xuất chuẩn dpi=300
-│   │   ├── 01_EDA_Preprocessing.ipynb    # EDA, Feature Engineering, Pipeline & Baseline (Mốc 1)
-│   │   └── 02_Modeling_Evaluation.ipynb  # Huấn luyện, Tuning & Đánh giá mô hình (Mốc 2)
+│   │   ├── figures/                      # Biểu đồ xuất chuẩn dpi=300 (31 hình)
+│   │   ├── 01_EDA_Preprocessing.ipynb    # EDA, Feature Engineering, Pipeline & Baseline
+│   │   └── 02_Modeling_Evaluation.ipynb  # Huấn luyện, Tuning, Đánh giá & SHAP
 │   ├── models/
 │   │   ├── results/                      # Bảng kết quả CV/Test CSV & JSON
 │   │   ├── preprocessor_pipeline.joblib  # Pipeline tiền xử lý đã đóng gói
@@ -29,11 +30,15 @@ BTLHocMay/
 │   │   ├── best_knn.joblib               # Mô hình k-NN tối ưu
 │   │   ├── best_svm_linear.joblib        # Mô hình Linear SVM tối ưu
 │   │   ├── best_svm_rbf.joblib           # Mô hình RBF SVM tối ưu
-│   │   └── best_model.joblib             # Mô hình tốt nhất cuối cùng (Mốc 2 - TV3)
-│   ├── run_svm_experiments.py            # Script thực nghiệm GridSearchCV SVM
-│   ├── run_all_experiments.py            # Script chạy thực nghiệm & vẽ Learning/Validation Curve
-│   ├── verify_project.py                 # Script kiểm tra cấu trúc & code tự động (TV1)
-│   ├── predict.py                        # Script suy luận mẫu dữ liệu mới
+│   │   ├── best_dt.joblib                # Mô hình Decision Tree tối ưu
+│   │   ├── best_rf.joblib                # Mô hình Random Forest tối ưu
+│   │   ├── best_xgb.joblib               # Mô hình XGBoost tối ưu
+│   │   └── best_model.joblib             # Mô hình tốt nhất cuối cùng (RBF SVM)
+│   ├── run_all_experiments.py            # Script thực nghiệm & vẽ Learning/Validation Curve
+│   ├── run_tv3_experiments.py            # Script thực nghiệm Decision Tree, RF, XGBoost & SHAP
+│   ├── verify_project.py                 # Script kiểm tra cấu trúc & mã nguồn tự động
+│   ├── app.py                            # Webapp Live Demo bằng Streamlit
+│   ├── predict.py                        # Script suy luận mẫu dữ liệu mới (CLI)
 │   ├── requirements.txt                  # Danh sách thư viện & phiên bản chuẩn
 │   └── README.md                         # Hướng dẫn cài đặt và chạy mã nguồn
 └── 04_Video_Demo/                        # Video ngắn 3 phút demo (khuyến khích)
@@ -65,7 +70,7 @@ BTLHocMay/
 | 15 | `glucose` | Đường huyết (mg/dL) | float |
 | 16 | `TenYearCHD` | **Biến mục tiêu** - Nguy cơ CHD 10 năm | int |
 
-### 3 Đặc trưng mới được tạo (STT 5 - Feature Engineering):
+### 3 Đặc trưng mới được tạo (Feature Engineering):
 | Tên đặc trưng | Công thức y khoa | Ý nghĩa lâm sàng |
 |---|---|---|
 | `pulse_pressure` | `sysBP - diaBP` | Áp lực mạch: Phản ánh độ cứng thành động mạch, nguy cơ xơ vữa |
@@ -118,13 +123,14 @@ python predict.py
 python predict.py --csv data/new_patients.csv
 ```
 
-## 👥 Thành viên nhóm
-- Thành viên 1 (Nhóm trưởng): Khung dự án, Feature Engineering & Pipeline tiền xử lý chống Data Leakage, Báo cáo Chương 1 & Mục 2.2–2.3, Kiểm thử & Nộp bài LMS
-- Thành viên 2: Baseline Logistic Regression, k-NN, Linear/RBF SVM, Learning/Validation Curves, Báo cáo Chương 3 & Mục 4.1
-- Thành viên 3: Phân tích EDA biến số, Đối chiếu sơ bộ Decision Tree/k-NN, Mô hình Ensemble (Random Forest, XGBoost), Error Analysis & SHAP
-- Thành viên 4: Heatmap & Outliers, Script dự đoán & Webapp Demo Streamlit, Tổng hợp Báo cáo PDF, Slide & Video Demo
+**Cách 3: Khởi chạy Webapp Live Demo (Streamlit)**
+```bash
+streamlit run app.py
+```
 
-## 📝 Lưu ý quan trọng
-- **Đường dẫn file:** Sử dụng đường dẫn tương đối `data/framingham.csv`, **KHÔNG** dùng `C:\Users\...`
-- **Thư viện:** Đảm bảo cài đúng phiên bản trong `requirements.txt` để cả 4 máy thống nhất
-- **Mô hình:** Các mô hình được bọc chung `Pipeline` với `get_preprocessor_pipeline()` trong `src/features.py` để tuyệt đối chống rò rỉ dữ liệu (Data Leakage)
+## 👥 Thông tin Nhóm 02 (GVHD: Đào Cường)
+- **Thành viên 1 (Nhóm trưởng) — Nguyễn Văn Cường (MSSV: 0384069, 69CS2)**: Khung dự án, Feature Engineering & Pipeline tiền xử lý chống Data Leakage, Báo cáo Chương 1 & Mục 2.2–2.3, Kiểm thử & Nộp bài LMS
+- **Thành viên 2 — Vũ Gia Bảo (MSSV: 0383269, 69CS2)**: Baseline Logistic Regression, k-NN, Linear/RBF SVM, Learning/Validation Curves, Báo cáo Chương 3 & Mục 4.1
+- **Thành viên 3 — Nguyễn Thanh Hoàng (MSSV: 0391669, 69CS1)**: Phân tích EDA biến số, Đối chiếu sơ bộ Decision Tree/k-NN, Mô hình Ensemble (Random Forest, XGBoost), Error Analysis & SHAP
+- **Thành viên 4 — Lương Hà Minh Anh (MSSV: 0380969, 69CS2)**: Heatmap & Outliers, Script dự đoán & Webapp Demo Streamlit, Tổng hợp Báo cáo PDF & Slide thuyết trình
+

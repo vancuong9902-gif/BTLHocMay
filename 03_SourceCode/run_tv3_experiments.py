@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
 """
-run_tv3_experiments.py - Thực nghiệm Milestone 2 của Thành viên 3 (STT 10 & STT 12)
-  - STT 10: Xây dựng & tối ưu siêu tham số cho Decision Tree, Random Forest, XGBoost;
-            so sánh hiệu quả chống Overfitting giữa Decision Tree đơn lẻ và Ensemble.
-  - STT 12: Phân tích lỗi chuyên sâu (Error Analysis: FN vs FP), tối ưu ngưỡng sàng lọc y tế,
-            Feature Importance / SHAP và xuất mô hình tốt nhất models/best_model.joblib.
+run_tv3_experiments.py - Thực nghiệm nhóm mô hình Cây, Tập hợp, Phân tích lỗi & SHAP
+  - Huấn luyện & tối ưu siêu tham số cho Decision Tree, Random Forest, XGBoost;
+    so sánh hiệu quả chống Overfitting giữa Decision Tree đơn lẻ và Ensemble.
+  - Phân tích lỗi chuyên sâu (Error Analysis: FN vs FP), tối ưu ngưỡng sàng lọc y tế,
+    đánh giá Feature Importance / SHAP và xuất mô hình tốt nhất models/best_model.joblib.
 """
 
 import warnings
@@ -76,7 +76,7 @@ def eval_metrics(y_true, y_pred, y_prob):
 
 def main():
     print("=" * 72)
-    print("THỰC NGHIỆM MILESTONE 2 - THÀNH VIÊN 3 (TREE, ENSEMBLE, ERROR & SHAP)")
+    print("THỰC NGHIỆM MÔ HÌNH CÂY, ENSEMBLE, PHÂN TÍCH LỖI & SHAP")
     print("=" * 72)
 
     X_train, X_test, y_train, y_test = load_and_split_data(
@@ -292,8 +292,8 @@ def main():
     # =========================================================================
     # 6. SELECT & EXPORT best_model.joblib
     # =========================================================================
-    # Select best overall model by CV ROC-AUC (with high medical Recall)
-    best_row = all_df.sort_values(by=["CV_ROC_AUC_Mean", "Test_Recall"], ascending=False).iloc[0]
+    # Select best overall model by CV ROC-AUC (with high CV Recall as tie-breaker, zero test leakage)
+    best_row = all_df.sort_values(by=["CV_ROC_AUC_Mean", "CV_Recall_Mean"], ascending=False).iloc[0]
     best_model_name = best_row["Model"]
     best_model = all_models[best_model_name]
     joblib.dump(best_model, MODELS_DIR / "best_model.joblib")
@@ -301,7 +301,7 @@ def main():
     print(f"Saved: {MODELS_DIR / 'best_model.joblib'}")
 
     # =========================================================================
-    # 7. STT 10 FIGURES (OVERFITTING, LEARNING CURVES, ROC, CONFUSION MATRICES)
+    # 7. TRỰC QUAN HÓA NHÓM CÂY & TẬP HỢP (OVERFITTING, LEARNING CURVES, ROC, CONFUSION MATRICES)
     # =========================================================================
     # 7.1 Overfitting Comparison Plot
     fig, axes = plt.subplots(1, 2, figsize=(14, 5.5), dpi=300)
@@ -402,7 +402,7 @@ def main():
     plt.close(fig)
 
     # =========================================================================
-    # 8. STT 12A: ERROR ANALYSIS (FN vs FP) & THRESHOLD OPTIMIZATION
+    # 8. PHÂN TÍCH LỖI CHUYÊN SÂU (FN vs FP) & TỐI ƯU NGƯỠNG SÀNG LỌC
     # =========================================================================
     print("\n" + "=" * 72)
     print("PHÂN TÍCH LỖI CHUYÊN SÂU (ERROR ANALYSIS) & TỐI ƯU NGƯỠNG SÀNG LỌC")
@@ -540,7 +540,7 @@ def main():
     plt.close(fig)
 
     # =========================================================================
-    # 9. STT 12B: FEATURE IMPORTANCE & SHAP ANALYSIS
+    # 9. PHÂN TÍCH ĐỘ QUAN TRỌNG ĐẶC TRƯNG & SHAP
     # =========================================================================
     print("\n" + "=" * 72)
     print("PHÂN TÍCH FEATURE IMPORTANCE & SHAP")
@@ -585,14 +585,14 @@ def main():
 
     top_xgb_imp = imp_df.sort_values("XGBoost_Importance", ascending=False).head(12).iloc[::-1]
     axes[1].barh(top_xgb_imp["Feature"], top_xgb_imp["XGBoost_Importance"], color="#27ae60", alpha=0.88)
-    axes[1].set_title("Feature Importance - XGBoost (Gain)\n(Bao gồm 3 đặc trưng mới của TV1)", fontsize=10.5)
+    axes[1].set_title("Feature Importance - XGBoost (Gain)\n(Gồm 15 biến gốc và 3 đặc trưng mới)", fontsize=10.5)
     axes[1].set_xlabel("Độ quan trọng (Gain normalized)")
     fig.suptitle("So sánh mức độ quan trọng của các đặc trưng lâm sàng", fontsize=13)
     plt.tight_layout()
     fig.savefig(FIGURES_DIR / "tv3_feature_importance_comparison.png", dpi=300, bbox_inches="tight")
     plt.close(fig)
 
-    # 9.3 Exact TreeSHAP for XGBoost (using native pred_contribs=True -> immune to shap/xgb base_score string bug!)
+    # 9.3 Tính TreeSHAP chính xác cho XGBoost thông qua pred_contribs=True trên Booster gốc
     dtest = xgb.DMatrix(X_test_proc, feature_names=feature_names)
     contribs = xgb_clf.get_booster().predict(dtest, pred_contribs=True)
     shap_vals_xgb = contribs[:, :-1]
@@ -722,7 +722,7 @@ def main():
         json.dump(summary_payload, f, ensure_ascii=False, indent=2)
 
     print("\n" + "=" * 72)
-    print("HOÀN TẤT TOÀN BỘ THỰC NGHIỆM TV3! ĐÃ LƯU MODELS, CSV, JSON & FIGURES (300 DPI).")
+    print("HOÀN TẤT THỰC NGHIỆM ENSEMBLE, ERROR ANALYSIS & SHAP! ĐÃ LƯU MODELS, CSV, JSON & FIGURES (300 DPI).")
     print("=" * 72)
 
 

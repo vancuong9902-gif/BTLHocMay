@@ -1,8 +1,8 @@
 """
 features.py - Module tạo đặc trưng mới và đóng gói Pipeline tiền xử lý
 Dự án: Sàng lọc & Dự báo Nguy cơ Mắc Bệnh Tim Mạch (Framingham Heart Study)
-Nhiệm vụ STT 5 (Mốc 1 - Checkpoint 1):
-  - Tạo 3 đặc trưng mới: pulse_pressure, MAP, age_cigs_interaction
+Chức năng:
+  - Tạo 3 đặc trưng lâm sàng mới: pulse_pressure, MAP, age_cigs_interaction
   - Chia tập Train/Test (80/20) với stratify=y, random_state=42
   - Đóng gói bộ tiền xử lý Pipeline (ColumnTransformer) chống rò rỉ dữ liệu (Data Leakage)
 """
@@ -19,7 +19,7 @@ from sklearn.preprocessing import StandardScaler
 
 
 # ==============================================================================
-# 1. QUY ƯỚC TÊN CỘT CHUẨN CỦA DỰ ÁN (Bám sát Sheet 3_Quy_Uoc_Dung_Chung)
+# 1. DANH SÁCH TÊN CỘT CHUẨN CỦA DỰ ÁN
 # ==============================================================================
 
 # 3 đặc trưng mới được tạo thêm từ tri thức y khoa tim mạch
@@ -182,7 +182,7 @@ def get_preprocessor_pipeline() -> Pipeline:
 
 
 # ==============================================================================
-# 5. HÀM CHIA TẬP TRAIN / TEST CHUẨN (TUÂN THỦ QUY ƯỚC 1 & 2)
+# 5. HÀM CHIA TẬP TRAIN / TEST CHUẨN (80/20 PHÂN TẦNG)
 # ==============================================================================
 
 def load_and_split_data(
@@ -191,10 +191,10 @@ def load_and_split_data(
     random_state: int = 42
 ):
     """
-    Tải bộ dữ liệu Framingham và chia Train/Test theo đúng quy định:
+    Tải bộ dữ liệu Framingham và chia Train/Test theo chuẩn thực nghiệm:
       - Tỷ lệ Train/Test: 80/20 (test_size=0.2)
       - stratify=y để giữ nguyên tỷ lệ nhãn TenYearCHD giữa 2 tập
-      - random_state=42 để cố định kết quả cho cả 3 thành viên
+      - random_state=42 để cố định kết quả tái lập trên mọi môi trường
       - BẮT BUỘC chia trước khi fit bất kỳ Scaler hay Imputer nào!
 
     Parameters:
@@ -249,13 +249,87 @@ def get_feature_names() -> list:
     return NUMERIC_FEATURES + CATEGORICAL_FEATURES
 
 
+RAW_INPUT_FEATURES = [
+    "male", "age", "education", "currentSmoker", "cigsPerDay",
+    "BPMeds", "prevalentStroke", "prevalentHyp", "diabetes",
+    "totChol", "sysBP", "diaBP", "BMI", "heartRate", "glucose"
+]
+
+
+def classify_risk_tier(prob: float, threshold: float = 0.15) -> tuple[str, str]:
+    """
+    Phân tầng nguy cơ lâm sàng 3 mức dựa trên xác suất hiệu chỉnh P(TenYearCHD=1).
+
+    Parameters:
+      prob (float): Xác suất dự báo mắc bệnh tim mạch trong 10 năm.
+      threshold (float): Ngưỡng sàng lọc phân tách Nguy cơ Thấp và Trung bình (mặc định 0.15).
+
+    Returns:
+      tuple[str, str]: (Tên phân tầng, Khuyến nghị xử trí lâm sàng)
+    """
+    if prob < threshold:
+        return ("Nguy cơ Thấp", "Duy trì lối sống lành mạnh, theo dõi định kỳ")
+    if prob < 0.40:
+        return ("Nguy cơ Trung bình", "Tầm soát chuyên sâu, kiểm soát huyết áp và thuốc lá")
+    return ("Nguy cơ Cao", "Chuyển khám chuyên khoa Tim mạch sớm")
+
+
+def load_model_safe(model_path: str, data_path: str | None = None):
+    """
+    Nạp mô hình .joblib và kiểm tra khả năng suy luận tương thích với phiên bản scikit-learn hiện tại.
+    Nếu gặp lỗi không tương thích khi unpickle mô hình tốt nhất (best_model / svm_rbf),
+    tự động dựng lại Pipeline RBF SVM chuẩn và fit chỉ trên tập X_train (0 Data Leakage).
+    """
+    import joblib
+
+    probe_df = pd.DataFrame([{
+        "male": 1, "age": 50, "education": 2.0, "currentSmoker": 0, "cigsPerDay": 0.0,
+        "BPMeds": 0.0, "prevalentStroke": 0, "prevalentHyp": 0, "diabetes": 0,
+        "totChol": 220.0, "sysBP": 120.0, "diaBP": 80.0, "BMI": 25.0, "heartRate": 75.0, "glucose": 85.0,
+    }], columns=RAW_INPUT_FEATURES)
+
+    try:
+        model = joblib.load(model_path)
+        if hasattr(model, "predict_proba"):
+            model.predict_proba(probe_df)
+        elif hasattr(model, "predict"):
+            model.predict(probe_df)
+        return model
+    except (AttributeError, ValueError, TypeError) as exc:
+        base_name = os.path.basename(str(model_path)).lower()
+        if "best_model" not in base_name and "svm_rbf" not in base_name:
+            raise exc
+
+        from sklearn.svm import SVC
+
+        resolved_data = data_path or os.path.abspath(
+            os.path.join(os.path.dirname(__file__), "..", "data", "framingham.csv")
+        )
+        X_train, _, y_train, _ = load_and_split_data(
+            data_path=resolved_data, test_size=0.2, random_state=42
+        )
+        rebuilt = Pipeline(steps=[
+            ("preprocessor", get_preprocessor_pipeline()),
+            ("classifier", SVC(
+                kernel="rbf", C=1, gamma=0.01, class_weight="balanced",
+                probability=True, random_state=42
+            )),
+        ])
+        rebuilt.fit(X_train, y_train)
+        print(
+            f"[THÔNG BÁO] Phát hiện lệch phiên bản scikit-learn khi nạp '{base_name}' ({type(exc).__name__}). "
+            "Đã tự động tái huấn luyện Pipeline RBF SVM chuẩn trên X_train (0 Data Leakage)."
+        )
+        return rebuilt
+
+
 # ==============================================================================
 # KIỂM THỬ TỰ ĐỘNG KHI CHẠY TRỰC TIẾP FILE FEATURES.PY
 # ==============================================================================
 
 if __name__ == "__main__":
     print("=" * 70)
-    print("KIỂM TRA MODULE FEATURES.PY & PIPELINE TIỀN XỬ LÝ (STT 5)")
+    print("KIỂM TRA MODULE FEATURES.PY & PIPELINE TIỀN XỬ LÝ")
     print("=" * 70)
 
     # 1. Tải và chia tập Train/Test
@@ -309,5 +383,5 @@ if __name__ == "__main__":
     print(df_feat_demo[["sysBP", "diaBP", "pulse_pressure", "MAP", "age", "cigsPerDay", "age_cigs_interaction"]].to_string())
 
     print("\n" + "=" * 70)
-    print(">>> HOÀN THÀNH KIỂM THỬ STT 5: PIPELINE ĐẠT CHUẨN 100%! <<<")
+    print(">>> HOÀN THÀNH KIỂM THỬ MODULE FEATURES.PY: PIPELINE ĐẠT CHUẨN 100%! <<<")
     print("=" * 70)

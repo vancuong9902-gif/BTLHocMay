@@ -1,4 +1,5 @@
 import os
+import sys
 import joblib
 import matplotlib.pyplot as plt
 import numpy as np
@@ -13,27 +14,36 @@ from sklearn.metrics import (
     roc_curve,
 )
 
+APP_DIR = os.path.dirname(os.path.abspath(__file__))
+if APP_DIR not in sys.path:
+    sys.path.insert(0, APP_DIR)
+
+# Đăng ký custom transformer (HeartDiseaseFeatureEngineer) để joblib nạp đúng Pipeline đã đóng gói
 try:
-    import src.features  # noqa: F401
+    import src.features
+    from src.features import classify_risk_tier, create_features, load_and_split_data, load_model_safe
 except ImportError:
-    pass
+    classify_risk_tier = None
+    create_features = None
+    load_and_split_data = None
+    load_model_safe = None
 
 from predict import BASE_DIR, FEATURE_NAMES, MODEL_PATH, SCALER_PATH, _prepare_model_input
 
 st.set_page_config(
-    page_title="Dự báo Nguy cơ Bệnh Tim Mạch (10 năm)",
+    page_title="Dự báo Nguy cơ Bệnh Tim Mạch (10 năm) - Nhóm 02",
     layout="wide",
 )
 
 st.title("Sàng lọc & Dự báo Nguy cơ Mắc Bệnh Tim Mạch (10 năm)")
-st.caption("Live Demo — Dữ liệu Framingham Heart Study")
+st.caption("Live Demo — Nhóm 02 (69CS1 & 69CS2) • Dữ liệu Framingham Heart Study (Mô hình tối ưu: RBF SVM Pipeline — Phục vụ học thuật, không thay thế chẩn đoán lâm sàng)")
 
 
 @st.cache_resource
 def load_artifacts(model_file: str, scaler_file: str):
     if not os.path.exists(model_file):
         raise FileNotFoundError(f"Không tìm thấy file mô hình: {model_file}")
-    model = joblib.load(model_file)
+    model = load_model_safe(model_file) if load_model_safe is not None else joblib.load(model_file)
     scaler = joblib.load(scaler_file) if (scaler_file and os.path.exists(scaler_file)) else None
     return model, scaler
 
@@ -53,7 +63,7 @@ def find_default_labeled_csv():
 
 
 @st.cache_data
-def evaluate_model_on_csv(_model, _scaler, csv_path: str, threshold: float):
+def evaluate_model_on_csv(_model, _scaler, csv_path: str, threshold: float, use_holdout_test: bool = True):
     if not csv_path or not os.path.exists(csv_path):
         return None
     df = pd.read_csv(csv_path)
@@ -61,12 +71,20 @@ def evaluate_model_on_csv(_model, _scaler, csv_path: str, threshold: float):
     if target_col not in df.columns or not set(FEATURE_NAMES).issubset(df.columns):
         return None
 
-    clean_df = df[FEATURE_NAMES + [target_col]].dropna().copy()
-    if len(clean_df) == 0:
-        return None
+    if use_holdout_test and load_and_split_data is not None:
+        _, X_eval, _, y_eval = load_and_split_data(data_path=csv_path, test_size=0.2, random_state=42)
+        eval_features = X_eval[FEATURE_NAMES]
+        y_true = y_eval.astype(int).to_numpy()
+        eval_scope = "Holdout Test Set (20% = 848 mẫu)"
+    else:
+        clean_df = df.dropna(subset=[target_col]).copy()
+        if len(clean_df) == 0:
+            return None
+        eval_features = clean_df[FEATURE_NAMES]
+        y_true = clean_df[target_col].astype(int).to_numpy()
+        eval_scope = f"Toàn bộ CSV ({len(clean_df)} mẫu)"
 
-    y_true = clean_df[target_col].astype(int).to_numpy()
-    X_ready = _prepare_model_input(_model, clean_df[FEATURE_NAMES], scaler=_scaler)
+    X_ready = _prepare_model_input(_model, eval_features, scaler=_scaler)
 
     if hasattr(_model, "predict_proba"):
         y_prob = _model.predict_proba(X_ready)[:, 1]
@@ -80,7 +98,8 @@ def evaluate_model_on_csv(_model, _scaler, csv_path: str, threshold: float):
         fpr, tpr = None, None
 
     return {
-        "n_samples": len(clean_df),
+        "n_samples": len(y_true),
+        "eval_scope": eval_scope,
         "roc_auc": auc,
         "precision": float(precision_score(y_true, y_pred, zero_division=0)),
         "recall": float(recall_score(y_true, y_pred, zero_division=0)),
@@ -92,11 +111,11 @@ def evaluate_model_on_csv(_model, _scaler, csv_path: str, threshold: float):
     }
 
 
-def render_evaluation_section(model, scaler, eval_csv_path: str, threshold: float, patient_prob=None):
+def render_evaluation_section(model, scaler, eval_csv_path: str, threshold: float, use_holdout_test: bool, patient_prob=None):
     st.markdown("---")
     st.subheader("Đánh giá mô hình & Biểu đồ minh họa")
 
-    metrics = evaluate_model_on_csv(model, scaler, eval_csv_path, threshold)
+    metrics = evaluate_model_on_csv(model, scaler, eval_csv_path, threshold, use_holdout_test=use_holdout_test)
 
     if metrics is None:
         st.info(
@@ -105,7 +124,10 @@ def render_evaluation_section(model, scaler, eval_csv_path: str, threshold: floa
         )
         return
 
-    st.caption(f"Tính trên **{metrics['n_samples']}** mẫu hợp lệ từ `{os.path.basename(eval_csv_path)}` với ngưỡng **{threshold:.2f}**.")
+    st.caption(
+        f"Tính trên **{metrics['eval_scope']}** từ `{os.path.basename(eval_csv_path)}` "
+        f"với ngưỡng quyết định **{threshold:.2f}** (không lẫn dữ liệu Train)."
+    )
 
     c1, c2, c3, c4, c5 = st.columns(5)
     c1.metric("ROC-AUC", f"{metrics['roc_auc']:.4f}" if metrics["roc_auc"] is not None else "N/A")
@@ -153,7 +175,9 @@ st.sidebar.header("Cấu hình mô hình")
 model_file = st.sidebar.text_input("Đường dẫn model (.joblib)", value=MODEL_PATH)
 scaler_file = st.sidebar.text_input("Đường dẫn scaler (.joblib, tùy chọn)", value=SCALER_PATH)
 eval_csv_file = st.sidebar.text_input("File CSV có nhãn TenYearCHD để đánh giá", value=find_default_labeled_csv())
-threshold = st.sidebar.slider("Ngưỡng phân loại nguy cơ", min_value=0.10, max_value=0.90, value=0.50, step=0.05)
+use_holdout_test = st.sidebar.checkbox("Chỉ đánh giá trên tập Holdout Test (20% = 848 mẫu)", value=True)
+threshold = st.sidebar.slider("Ngưỡng phân loại nguy cơ", min_value=0.05, max_value=0.80, value=0.15, step=0.01)
+st.sidebar.caption("Gợi ý: RBF SVM (Platt scaling) đạt F1 tối ưu tại ngưỡng 0.15 (Recall 68.22%); hạ xuống 0.10–0.12 để ưu tiên giảm bỏ sót bệnh nhân.")
 
 try:
     model, scaler = load_artifacts(model_file, scaler_file)
@@ -210,6 +234,13 @@ with tab1:
         df_input = pd.DataFrame([row], columns=FEATURE_NAMES)
         X_ready = _prepare_model_input(model, df_input, scaler=scaler)
 
+        if create_features is not None:
+            fe = create_features(df_input).iloc[0]
+            fe_c1, fe_c2, fe_c3 = st.columns(3)
+            fe_c1.metric("Áp lực mạch (pulse_pressure)", f"{fe['pulse_pressure']:.1f} mmHg")
+            fe_c2.metric("Huyết áp TB (MAP)", f"{fe['MAP']:.1f} mmHg")
+            fe_c3.metric("Tích tuổi × thuốc (age_cigs)", f"{fe['age_cigs_interaction']:.0f}")
+
         prob_pos = None
         if hasattr(model, "predict_proba"):
             prob_pos = float(model.predict_proba(X_ready)[0][1])
@@ -219,12 +250,21 @@ with tab1:
         else:
             pred = int(model.predict(X_ready)[0])
 
-        if pred == 1:
+        if prob_pos is not None and classify_risk_tier is not None:
+            tier_name, tier_rec = classify_risk_tier(prob_pos, threshold=threshold)
+            msg = f"**{tier_name}** (P = {prob_pos:.2%}, ngưỡng sàng lọc = {threshold:.2f}) — Khuyến nghị: {tier_rec}."
+            if tier_name == "Nguy cơ Cao":
+                st.error(f"🚨 {msg}")
+            elif tier_name == "Nguy cơ Trung bình":
+                st.warning(f"⚠️ {msg}")
+            else:
+                st.success(f"✅ {msg}")
+        elif pred == 1:
             st.error("⚠️ Kết quả: **CÓ NGUY CƠ** mắc bệnh tim mạch vành trong 10 năm (theo ngưỡng hiện tại).")
         else:
             st.success("✅ Kết quả: **KHÔNG CÓ NGUY CƠ** mắc bệnh tim mạch vành trong 10 năm (theo ngưỡng hiện tại).")
 
-        render_evaluation_section(model, scaler, eval_csv_file, threshold, patient_prob=prob_pos)
+        render_evaluation_section(model, scaler, eval_csv_file, threshold, use_holdout_test=use_holdout_test, patient_prob=prob_pos)
 
 with tab2:
     st.subheader("Tải file CSV dữ liệu bệnh nhân")
@@ -246,6 +286,10 @@ with tab2:
                 probs = model.predict_proba(X_ready)[:, 1]
                 out_df["CHD_Probability"] = probs.round(4)
                 out_df["TenYearCHD_Predicted"] = (probs >= threshold).astype(int)
+                if classify_risk_tier is not None:
+                    tiers = [classify_risk_tier(float(p), threshold=threshold) for p in probs]
+                    out_df["Risk_Tier"] = [t[0] for t in tiers]
+                    out_df["Clinical_Recommendation"] = [t[1] for t in tiers]
             else:
                 out_df["TenYearCHD_Predicted"] = model.predict(X_ready)
 

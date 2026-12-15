@@ -1,27 +1,37 @@
 # ========================================
-# BTL Hoc May - Framingham Heart Study
-# Danh sach thu vien chuan cho ca nhom
+# BTL Hoc May - Framingham Heart Study (Nhom 02)
+# Danh sach thu vien chuan cho ca nhom (Python >= 3.9)
 # ========================================
 
 # Thu vien xu ly du lieu
-pandas==2.2.3
-numpy==1.26.4
+pandas>=2.2.3
+numpy>=1.26.4
 
 # Thu vien hoc may
-scikit-learn==1.5.2
+scikit-learn>=1.5.2
 
 # Thu vien truc quan hoa
-matplotlib==3.9.2
-seaborn==0.13.2
+matplotlib>=3.9.2
+seaborn>=0.13.2
 
 # Thu vien ho tro
-scipy==1.14.1
-statsmodels==0.14.4
-joblib==1.4.2
+scipy>=1.14.1
+statsmodels>=0.14.4
+joblib>=1.4.2
+
+# Thu vien nang cao (Ensemble & SHAP)
+xgboost>=2.1.0
+shap>=0.46.0
+
+# Webapp Demo & Bao cao/Slide
+streamlit>=1.39.0
+Pillow>=10.4.0
+python-docx>=1.1.0
+python-pptx>=1.0.0
 
 # Jupyter Notebook (tuy chon)
-jupyter==1.1.1
-notebook==7.3.2
+jupyter>=1.1.1
+notebook>=7.3.2
 
 # ========================================
 # Huong dan cai dat:

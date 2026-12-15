@@ -36,15 +36,7 @@ os.makedirs(figures_dir, exist_ok=True)
 plt.style.use('seaborn-v0_8-whitegrid')
 
 # ============================================================
-# 1. RECREATE AND SAVE ALL 4 MODELS
-# ============================================================
-
-print("=" * 60)
-print("RECREATING ALL 4 MODELS")
-print("=" * 60)
-
-# ============================================================
-# 1. GRIDSEARCHCV FOR ALL 4 MODELS
+# 1. HUẤN LUYỆN & GRIDSEARCHCV CHO 4 MÔ HÌNH
 # ============================================================
 
 print("=" * 60)
@@ -53,7 +45,7 @@ print("=" * 60)
 
 cv_scoring = 'roc_auc'
 
-# 1.1 Baseline Logistic Regression (Milestone 1 standard: C=1.0, class_weight='balanced')
+# 1.1 Baseline Logistic Regression (C=1.0, class_weight='balanced')
 print("\n1. Baseline - Logistic Regression (C=1.0, class_weight='balanced')...")
 lr_pipeline = Pipeline(steps=[
     ('preprocessor', get_preprocessor_pipeline()),
@@ -439,12 +431,12 @@ print("  Linear SVM: C...")
 svm_linear_param_range = [0.001, 0.01, 0.1, 1, 10, 100, 1000]
 svm_linear_pipeline_for_val = Pipeline(steps=[
     ('preprocessor', get_preprocessor_pipeline()),
-    ('classifier', CalibratedClassifierCV(LinearSVC(random_state=42, max_iter=5000, class_weight='balanced'), cv=3, method='sigmoid'))
+    ('classifier', SVC(kernel='linear', probability=True, random_state=42, class_weight='balanced'))
 ])
 plot_validation_curve(
     svm_linear_pipeline_for_val,
     'Validation Curve - Linear SVM: C',
-    X_train, y_train, 'classifier__estimator__C', svm_linear_param_range, cv,
+    X_train, y_train, 'classifier__C', svm_linear_param_range, cv,
     os.path.join(figures_dir, 'svm_linear_validation_curve.png')
 )
 
