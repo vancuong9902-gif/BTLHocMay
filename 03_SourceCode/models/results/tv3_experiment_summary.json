@@ -1,0 +1,88 @@
+{
+  "best_model_name": "RBF SVM",
+  "effective_prob_threshold": 0.1502,
+  "best_dt_params": {
+    "classifier__criterion": "entropy",
+    "classifier__max_depth": 5,
+    "classifier__min_samples_leaf": 30,
+    "classifier__min_samples_split": 10
+  },
+  "best_rf_params": {
+    "classifier__n_estimators": 500,
+    "classifier__min_samples_split": 50,
+    "classifier__min_samples_leaf": 10,
+    "classifier__max_features": 0.3,
+    "classifier__max_depth": 5,
+    "classifier__class_weight": "balanced_subsample"
+  },
+  "best_xgb_params": {
+    "classifier__subsample": 0.7,
+    "classifier__scale_pos_weight": 5.59,
+    "classifier__reg_lambda": 5.0,
+    "classifier__reg_alpha": 1.0,
+    "classifier__n_estimators": 150,
+    "classifier__min_child_weight": 25,
+    "classifier__max_depth": 3,
+    "classifier__learning_rate": 0.03,
+    "classifier__colsample_bytree": 1.0
+  },
+  "default_threshold_cm": {
+    "TP": 88,
+    "FN": 41,
+    "FP": 242,
+    "TN": 477
+  },
+  "case_explanations": [
+    {
+      "case": "True Positive (Phát hiện đúng)",
+      "test_pos_index": 579,
+      "age": 67.0,
+      "sysBP": 170.0,
+      "diaBP": 100.0,
+      "glucose": 79.0,
+      "svm_prob": 0.6012659167116846,
+      "xgb_prob": 0.8566066026687622,
+      "top_shap": {
+        "age": 0.7582752704620361,
+        "age_cigs_interaction": 0.33077195286750793,
+        "pulse_pressure": 0.20086723566055298,
+        "male": 0.16889940202236176,
+        "MAP": 0.12226194143295288
+      }
+    },
+    {
+      "case": "False Negative (Bỏ sót bệnh)",
+      "test_pos_index": 479,
+      "age": 36.0,
+      "sysBP": 98.0,
+      "diaBP": 66.0,
+      "glucose": 73.0,
+      "svm_prob": 0.029310587755606347,
+      "xgb_prob": 0.10723733901977539,
+      "top_shap": {
+        "age": -1.1852387189865112,
+        "age_cigs_interaction": -0.23933950066566467,
+        "pulse_pressure": -0.15141473710536957,
+        "MAP": -0.13838286697864532,
+        "BMI": -0.10727925598621368
+      }
+    },
+    {
+      "case": "False Positive (Báo động giả)",
+      "test_pos_index": 342,
+      "age": 51.0,
+      "sysBP": 157.0,
+      "diaBP": 87.0,
+      "glucose": 84.0,
+      "svm_prob": 0.6253811262564408,
+      "xgb_prob": 0.6526554822921753,
+      "top_shap": {
+        "age": 0.33348530530929565,
+        "male": 0.16749054193496704,
+        "totChol": 0.13374947011470795,
+        "pulse_pressure": 0.12498407810926437,
+        "BMI": -0.11645695567131042
+      }
+    }
+  ]
+}

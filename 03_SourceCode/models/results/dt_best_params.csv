@@ -1,0 +1,2 @@
+classifier__criterion,classifier__max_depth,classifier__min_samples_leaf,classifier__min_samples_split
+entropy,5,30,10
