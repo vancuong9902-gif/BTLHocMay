@@ -58,8 +58,6 @@ def check_folder_structure():
         SOURCE_DIR / "models" / "best_model.joblib",
         SOURCE_DIR / "predict.py",
         SOURCE_DIR / "app.py",
-        SOURCE_DIR / "requirements.txt",
-        SOURCE_DIR / "README.md",
     ]
     for f in core_files:
         exists = f.is_file()

@@ -38,10 +38,10 @@ BTLHocMay/
 │   ├── run_tv3_experiments.py            # Script thực nghiệm Decision Tree, RF, XGBoost & SHAP
 │   ├── verify_project.py                 # Script kiểm tra cấu trúc & mã nguồn tự động
 │   ├── app.py                            # Webapp Live Demo bằng Streamlit
-│   ├── predict.py                        # Script suy luận mẫu dữ liệu mới (CLI)
-│   ├── requirements.txt                  # Danh sách thư viện & phiên bản chuẩn
-│   └── README.md                         # Hướng dẫn cài đặt và chạy mã nguồn
-└── 04_Video_Demo/                        # Video ngắn 3 phút demo (khuyến khích)
+│   └── predict.py                        # Script suy luận mẫu dữ liệu mới (CLI)
+├── 04_Video_Demo/                        # Video ngắn 3 phút demo (khuyến khích)
+├── README.md                             # Hướng dẫn cài đặt và mô tả dự án
+└── requirements.txt                      # Danh sách thư viện & phiên bản chuẩn
 ```
 
 ## 📊 Thông tin bộ dữ liệu
@@ -95,8 +95,8 @@ BTLHocMay/
 
 ### 2. Cài đặt thư viện
 ```bash
-cd 03_SourceCode
 pip install -r requirements.txt
+cd 03_SourceCode
 ```
 
 ### 3. Chạy phân tích dữ liệu (EDA)

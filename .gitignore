@@ -24,3 +24,8 @@ desktop.ini
 ~$*.docx
 ~$*.pptx
 *.tmp
+*.folio-lock
+
+# Personal presentation & Q&A prep docs (keep local only, exclude from GitHub)
+Kich_Ban_Thuyet_Trinh_4_Thanh_Vien.docx
+Tai_Lieu_On_Tap_Van_Dap_TV1.docx
