@@ -53,30 +53,19 @@ print("=" * 60)
 
 cv_scoring = 'roc_auc'
 
-# 1.1 Baseline Logistic Regression
-print("\n1. GridSearchCV - Logistic Regression...")
+# 1.1 Baseline Logistic Regression (Milestone 1 standard: C=1.0, class_weight='balanced')
+print("\n1. Baseline - Logistic Regression (C=1.0, class_weight='balanced')...")
 lr_pipeline = Pipeline(steps=[
     ('preprocessor', get_preprocessor_pipeline()),
-    ('classifier', LogisticRegression(random_state=42, max_iter=1000))
+    ('classifier', LogisticRegression(C=1.0, class_weight='balanced', random_state=42, max_iter=1000))
 ])
-param_grid_lr = {
-    'classifier__C': [0.01, 0.1, 1, 10, 100],
-    'classifier__class_weight': ['balanced']
-}
-lr_grid = GridSearchCV(
-    estimator=lr_pipeline,
-    param_grid=param_grid_lr,
-    scoring=cv_scoring, cv=cv, n_jobs=-1, refit=True,
-    return_train_score=True, verbose=1
-)
-lr_grid.fit(X_train, y_train)
-lr_pipeline = lr_grid.best_estimator_
+lr_pipeline.fit(X_train, y_train)
 joblib.dump(lr_pipeline, os.path.join(base_dir, 'models', 'best_lr.joblib'))
-pd.DataFrame([lr_grid.best_params_]).to_csv(
+lr_best_params = {'classifier__C': 1.0, 'classifier__class_weight': 'balanced'}
+pd.DataFrame([lr_best_params]).to_csv(
     os.path.join(results_dir, 'lr_best_params.csv'), index=False
 )
-print(f"   Best LR params: {lr_grid.best_params_}")
-print(f"   Best CV ROC-AUC: {lr_grid.best_score_:.4f}")
+print(f"   Baseline LR params: {lr_best_params}")
 
 # 1.2 k-NN
 print("\n2. GridSearchCV - k-NN...")
@@ -144,7 +133,7 @@ svm_rbf_pipeline = Pipeline(steps=[
 ])
 param_grid_svm_rbf = {
     'classifier__C': [0.1, 1, 10, 100],
-    'classifier__gamma': ['scale', 0.01, 0.1, 1],
+    'classifier__gamma': ['scale', 0.001, 0.01, 0.1, 1],
     'classifier__class_weight': ['balanced']
 }
 svm_rbf_grid = GridSearchCV(
@@ -488,7 +477,7 @@ summary = {
     'cv_results': {},
     'test_results': test_metrics,
     'best_params': {
-        'Logistic Regression': lr_grid.best_params_,
+        'Logistic Regression': lr_best_params,
         'k-NN': knn_grid.best_params_,
         'Linear SVM': pd.read_csv(os.path.join(results_dir, 'svm_linear_best_params.csv')).iloc[0].to_dict(),
         'RBF SVM': pd.read_csv(os.path.join(results_dir, 'svm_rbf_best_params.csv')).iloc[0].to_dict()

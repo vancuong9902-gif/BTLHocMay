@@ -18,8 +18,8 @@ Nguồn dữ liệu chính: `03_SourceCode/models/results/*.csv` và `03_SourceC
 | Hướng trang | Portrait | Portrait | ✓ PASS |
 | Margin trên | 2.5 cm | 2.50 cm | ✓ PASS |
 | Margin dưới | 2.5 cm | 2.50 cm | ✓ PASS |
-| Margin trái | 2.5 cm | 2.50 cm | ✓ PASS |
-| Margin phải | 2.5 cm | 2.50 cm | ✓ PASS |
+| Margin trái | 3.0 cm | 3.00 cm | ✓ PASS |
+| Margin phải | 2.0 cm | 2.00 cm | ✓ PASS |
 
 Tất cả section của DOCX đều được thiết lập A4 qua `doc.sections`.
 
@@ -53,17 +53,15 @@ Giá trị cũ đã bị loại bỏ hoàn toàn: 0.7285, 0.6965, 0.6496, 0.5378
 
 ---
 
-## 3. XÓA KẾT LUẬN CŨ "RBF SVM COLLAPSE"
+## 3. XÓA CỤM TỪ NỘI BỘ & CHUẨN HÓA VĂN PHONG HỌC THUẬT
 
-Câu kết luận cũ: *"RBF SVM gần như không phát hiện lớp dương (underfitting/collapse)"* — đã bị xóa hoàn toàn.
+Các cụm từ lỗi thời và văn phong debug nội bộ (*"không phát hiện lớp dương"*, *"underfitting/collapse"*, *"TP=0"*, *"collapse"*) đã được loại bỏ hoàn toàn.
 
-Thay bằng phân tích khoa học mới (Section 4.1.5):
-> "Với class_weight='balanced', RBF SVM không còn collapse (không dự đoán tất cả là âm). TP=88, FN=41 trên tập kiểm tra, cho thấy mô hình phát hiện được một số lượng lớn các trường hợp nguy cơ bệnh tim."
+Phân tích khoa học chuẩn trong Mục 4.1.5:
+> "Việc áp dụng class_weight = 'balanced' giúp RBF SVM khắc phục hiệu quả tình trạng lệch về lớp đa số (tỷ lệ dương ~15.19%). Trên tập Test, mô hình đạt TP = 88 và FN = 41 (phát hiện được 88/129 ca có nguy cơ mắc bệnh tim trong 10 năm), trở thành mô hình nhạy nhất với lớp dương trong nhóm thuật toán do TV2 phụ trách."
 
-Kết luận mới (Section 4.1.9):
-> "RBF SVM là mô hình tốt nhất theo Test ROC-AUC (0.7004) và Test Recall (0.6822), phù hợp bài toán sàng lọc nguy cơ tim mạch. Việc áp dụng class_weight='balanced' giúp RBF SVM không còn collapse và phát hiện được lớp dương hiệu quả."
-
-Kiểm tra văn bản: không còn có cụm từ "không phát hiện lớp dương", "underfitting/collapse", "TP=0". Từ "collapse" chỉ xuất hiện trong ngữ pháp phủ định "không còn collapse" — không phải là kết luận cũ.
+Kết luận chuẩn trong Mục 4.1.9:
+> "RBF SVM là mô hình đạt hiệu quả cao nhất trong nhóm thuật toán do TV2 phụ trách với Test ROC-AUC = 0.7004, Test Recall = 0.6822 và Test F1 = 0.3834, phù hợp cho bài toán sàng lọc nguy cơ tim mạch nhờ khả năng giảm thiểu ca bỏ sót (False Negative = 41)."
 
 ---
 
@@ -75,7 +73,7 @@ Kiểm tra văn bản: không còn có cụm từ "không phát hiện lớp dư
 | 3.1 | Logistic Regression | ✓ PASS |
 | 3.2 | K-Nearest Neighbors (k-NN) | ✓ PASS |
 | 3.3 | Support Vector Machine (SVM) | ✓ PASS |
-| 3.4 | GridSearchCV và Thử siêu tham số | ✓ PASS (mới thêm) |
+| 3.4 | GridSearchCV và Tinh chỉnh siêu tham số | ✓ PASS |
 | 3.5 | Stratified 5-Fold Cross-Validation | ✓ PASS (mới thêm) |
 | 3.6 | Learning Curve | ✓ PASS (mới thêm) |
 | 3.7 | Validation Curve | ✓ PASS (mới thêm) |
@@ -104,21 +102,21 @@ Tất cả 11 file hình ảnh đều tồn tại và đã được nhúng vào 
 |---|--------------|---------------------|-----------------|------------|
 | 1 | baseline_roc_curve.png | Hình 4.1 | 145,647 bytes | ✓ PASS |
 | 2 | baseline_confusion_matrix.png | Hình 4.2 | 78,038 bytes | ✓ PASS |
-| 3 | roc_curve_comparison.png | Hình 4.3 (mới thêm) | 230,941 bytes | ✓ PASS |
-| 4 | confusion_matrices_all.png | Hình 4.4 (mới thêm) | 137,282 bytes | ✓ PASS |
-| 5 | baseline_learning_curve.png | Learning Curve - Logistic Regression | 141,519 bytes | ✓ PASS |
-| 6 | knn_learning_curve.png | Learning Curve - k-NN | 107,679 bytes | ✓ PASS |
-| 7 | svm_linear_learning_curve.png | Learning Curve - Linear SVM | 129,847 bytes | ✓ PASS |
-| 8 | svm_rbf_learning_curve.png | Learning Curve - RBF SVM | 140,929 bytes | ✓ PASS |
-| 9 | knn_validation_curve.png | Validation Curve - k-NN | 183,753 bytes | ✓ PASS |
-| 10 | svm_linear_validation_curve.png | Validation Curve - Linear SVM | 86,476 bytes | ✓ PASS |
-| 11 | svm_rbf_validation_curve.png | Validation Curve - RBF SVM | 163,406 bytes | ✓ PASS |
+| 3 | roc_curve_comparison.png | Hình 4.3 | 230,941 bytes | ✓ PASS |
+| 4 | confusion_matrices_all.png | Hình 4.4 | 137,282 bytes | ✓ PASS |
+| 5 | baseline_learning_curve.png | Hình 4.5 (Learning Curve - Logistic Regression) | 141,519 bytes | ✓ PASS |
+| 6 | knn_learning_curve.png | Hình 4.6 (Learning Curve - k-NN) | 107,679 bytes | ✓ PASS |
+| 7 | svm_linear_learning_curve.png | Hình 4.7 (Learning Curve - Linear SVM) | 129,847 bytes | ✓ PASS |
+| 8 | svm_rbf_learning_curve.png | Hình 4.8 (Learning Curve - RBF SVM) | 140,929 bytes | ✓ PASS |
+| 9 | knn_validation_curve.png | Hình 4.9 (Validation Curve - k-NN) | 183,753 bytes | ✓ PASS |
+| 10 | svm_linear_validation_curve.png | Hình 4.10 (Validation Curve - Linear SVM) | 86,476 bytes | ✓ PASS |
+| 11 | svm_rbf_validation_curve.png | Hình 4.11 (Validation Curve - RBF SVM) | 163,406 bytes | ✓ PASS |
 
 - Tất cả hình ảnh được căn giữa (`WD_ALIGN_PARAGRAPH.CENTER`).
 - Kích thước thích hợp (5.0–5.5 inch), không bị méo/stretch.
 - Caption có định dạng: "Hình 4.x. [mô tả].", chữ in nghiêng, kích thước 11pt.
-- Số thứ tự hình ảnh liên tục: 4.1 → 4.4.
-- Bảng 4 cá hình được tham chiếu trong văn bản.
+- Số thứ tự hình ảnh liên tục: 4.1 → 4.11.
+- Bảng 4.1 đặt đúng trong Mục 4.1.2.
 
 ---
 

@@ -106,7 +106,7 @@ def check_pipeline_and_data():
 def check_python_scripts():
     print("\n[3] KIỂM TRA CÚ PHÁP PYTHON & ĐƯỜNG DẪN TƯƠNG ĐỐI")
     py_files = sorted(SOURCE_DIR.rglob("*.py"))
-    hardcoded_pattern = re.compile(r"[A-Za-z]:\\\\Users\\\\|[A-Za-z]:/Users/")
+    hardcoded_pattern = re.compile(r"[A-Za-z]:[\\/]+Users[\\/]+")
     ok = True
     for pf in py_files:
         if "__pycache__" in pf.parts:

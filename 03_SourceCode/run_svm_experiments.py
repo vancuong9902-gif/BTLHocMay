@@ -83,7 +83,7 @@ svm_rbf_pipeline = Pipeline(steps=[
 # Reduced parameter grid for faster execution
 param_grid_svm_rbf = {
     'classifier__C': [0.1, 1, 10, 100],
-    'classifier__gamma': ['scale', 0.01, 0.1, 1],
+    'classifier__gamma': ['scale', 0.001, 0.01, 0.1, 1],
     'classifier__class_weight': ['balanced']
 }
 

@@ -1,2 +1,2 @@
 classifier__C,classifier__class_weight
-0.1,balanced
+1.0,balanced

@@ -46,11 +46,11 @@ Kết quả: 63/63 PASS, 0 FAIL, 0 WARNING
 | 2.10 | `03_SourceCode\models\results\svm_rbf_gridsearch_results.csv` | File tồn tại | PASS | 9,298 bytes | Không |
 | 2.11 | `03_SourceCode\models\results\experiment_summary.json` | File tồn tại và đọc được JSON | PASS | 3,665 bytes | Không |
 
-**Tham số tối ưu (từ GridSearchCV):**
+**Tham số chuẩn & tối ưu:**
 
-| Mô hình | Tham số tối ưu | Best CV ROC-AUC |
-|---------|---------------|-----------------|
-| Logistic Regression | C=0.1, class_weight='balanced' | 0.7309 |
+| Mô hình | Tham số | Best CV ROC-AUC |
+|---------|---------|-----------------|
+| Logistic Regression (Baseline) | C=1.0, class_weight='balanced' | 0.7307 |
 | k-NN | n_neighbors=21, weights='distance', p=2, metric='minkowski' | 0.6913 |
 | Linear SVM | C=0.01, class_weight='balanced' | 0.7300 |
 | RBF SVM | C=1, gamma=0.01, class_weight='balanced' | 0.7325 |
@@ -59,7 +59,7 @@ Kết quả: 63/63 PASS, 0 FAIL, 0 WARNING
 
 | Mô hình | Test ROC-AUC | Test Recall | Test F1 | Test Precision | Test Accuracy |
 |---------|-------------|-------------|---------|----------------|---------------|
-| Logistic Regression | 0.7011 | 0.6047 | 0.3562 | 0.2524 | 0.6675 |
+| Logistic Regression | 0.7002 | 0.5969 | 0.3557 | 0.2533 | 0.6710 |
 | k-NN | 0.6303 | 0.0310 | 0.0567 | 0.3333 | 0.8432 |
 | Linear SVM | 0.6966 | 0.6202 | 0.3524 | 0.2462 | 0.6533 |
 | RBF SVM | 0.7004 | 0.6822 | 0.3834 | 0.2667 | 0.6663 |
@@ -97,13 +97,13 @@ Tất cả 8 hình ảnh bắt buộc đều tồn tại và có thể đọc đ
 
 | # | Đường dẫn file | Kiểm tra thực hiện | Kết quả | Bằng chứng | Vấn đề còn lại |
 |---|----------------|-------------------|---------|------------|----------------|
-| 5.1 | `03_SourceCode\notebooks\02_Modeling_Evaluation_executed.ipynb` | Notebook có thể thực thi từ đầu đến cuối | PASS | 32/32 code cells đã thực thi | Không |
-| 5.2 | `03_SourceCode\notebooks\02_Modeling_Evaluation_executed.ipynb` | Sử dụng kernel đúng | PASS | Kernelspec: python3 (Python 3) | Không |
-| 5.3 | `03_SourceCode\notebooks\02_Modeling_Evaluation_executed.ipynb` | Không có lỗi xảy ra trong quá trình thực thi | PASS | 0 lỗi trong tất cả code cells | Không |
-| 5.4 | `03_SourceCode\notebooks\02_Modeling_Evaluation_executed.ipynb` | Outputs không lỗi thời (không phải artifact cũ) | PASS | Các chỉ số trong output khớp với CSV | Không |
-| 5.5 | `03_SourceCode\notebooks\02_Modeling_Evaluation_executed.ipynb` | Tất cả chỉ số khớp với file CSV | PASS | 0.7300, 0.6966, 0.6202, 0.7325, 0.7004, 0.6822, 0.6913, 0.6303 đều xuất hiện trong output | Không |
-| 5.6 | `03_SourceCode\notebooks\02_Modeling_Evaluation_executed.ipynb` | Tất cả hình ảnh khớp với file PNG mới nhất | PASS | Tất cả 11 hình ảnh trong figures/ đã được tạo lại hôm nay | Không |
-| 5.7 | `03_SourceCode\notebooks\02_Modeling_Evaluation_executed.ipynb` | Không có kết luận lỗi thời về "collapse" | PASS | Không tìm thấy cụm từ "không phát hiện lớp dương", "underfitting/collapse", "TP=0" | Không |
+| 5.1 | `03_SourceCode\notebooks\02_Modeling_Evaluation.ipynb` | Notebook có thể thực thi từ đầu đến cuối | PASS | 32/32 code cells đã thực thi | Không |
+| 5.2 | `03_SourceCode\notebooks\02_Modeling_Evaluation.ipynb` | Sử dụng kernel đúng | PASS | Kernelspec: python3 (Python 3) | Không |
+| 5.3 | `03_SourceCode\notebooks\02_Modeling_Evaluation.ipynb` | Không có lỗi xảy ra trong quá trình thực thi | PASS | 0 lỗi trong tất cả code cells | Không |
+| 5.4 | `03_SourceCode\notebooks\02_Modeling_Evaluation.ipynb` | Outputs không lỗi thời (không phải artifact cũ) | PASS | Các chỉ số trong output khớp với CSV | Không |
+| 5.5 | `03_SourceCode\notebooks\02_Modeling_Evaluation.ipynb` | Tất cả chỉ số khớp với file CSV | PASS | 0.7307, 0.7002, 0.7300, 0.6966, 0.6202, 0.7325, 0.7004, 0.6822, 0.6913, 0.6303 đều khớp | Không |
+| 5.6 | `03_SourceCode\notebooks\02_Modeling_Evaluation.ipynb` | Tất cả hình ảnh khớp với file PNG mới nhất | PASS | Tất cả hình ảnh trong figures/ đạt 300 dpi | Không |
+| 5.7 | `03_SourceCode\notebooks\02_Modeling_Evaluation.ipynb` | Không có kết luận lỗi thời về "collapse" | PASS | Không tìm thấy cụm từ lỗi thời | Không |
 
 ### 6. Báo cáo Word
 
@@ -120,11 +120,13 @@ Tất cả 8 hình ảnh bắt buộc đều tồn tại và có thể đọc đ
 | 6.9 | `01_Report\BaoCao_Nhom_Framingham_TV2.docx` | File DOCX hợp lệ (không bị hỏng) | PASS | ZIP archive kiểm tra thành công | Không |
 
 **Caption hình/bảng trong báo cáo:**
-- Hình 4.1: ROC Curve - Logistic Regression Baseline
-- Hình 4.2: Confusion Matrix - Logistic Regression Baseline
-- Hình 4.3: Đường cong ROC so sánh 4 mô hình (mới thêm)
-- Hình 4.4: Ma trận nhầm so sánh 4 mô hình (mới thêm)
-- Bảng 4.1: Kết quả Baseline Logistic Regression
+- Hình 4.1: ROC Curve - Logistic Regression Baseline (Test set)
+- Hình 4.2: Ma trận nhầm lẫn - Logistic Regression Baseline
+- Hình 4.3: Đường cong ROC so sánh 4 mô hình (Test set)
+- Hình 4.4: Ma trận nhầm lẫn so sánh 4 mô hình (Test set)
+- Hình 4.5–4.8: Learning Curve cho 4 mô hình (Logistic Regression, k-NN, Linear SVM, RBF SVM)
+- Hình 4.9–4.11: Validation Curve (k-NN, Linear SVM, RBF SVM)
+- Bảng 4.1: Kết quả Baseline Logistic Regression (trong Mục 4.1.2)
 - Bảng 4.2: So sánh đầy đủ 4 mô hình (5-fold CV vs Holdout Test)
 
 ### 7. Công cụ kiểm tra tự động

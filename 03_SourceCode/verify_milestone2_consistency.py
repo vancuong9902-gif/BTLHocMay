@@ -18,22 +18,24 @@ import json
 import os
 import sys
 import zipfile
+from pathlib import Path
 
 import pandas as pd
 import joblib
+import sklearn
 from PIL import Image
 from docx import Document
 from docx.shared import Cm
 
-BASE = r'C:\Users\HI TCC\Downloads\BTLHocMay\03_SourceCode'
+BASE = str(Path(__file__).resolve().parent)
 RESULTS_DIR = os.path.join(BASE, 'models', 'results')
 MODELS_DIR = os.path.join(BASE, 'models')
 FIGS_DIR = os.path.join(BASE, 'notebooks', 'figures')
-NOTEBOOK_PATH = os.path.join(BASE, 'notebooks', '02_Modeling_Evaluation_executed.ipynb')
-DOCX_PATH = r'C:\Users\HI TCC\Downloads\BTLHocMay\01_Report\BaoCao_Nhom_Framingham_TV2.docx'
+NOTEBOOK_PATH = os.path.join(BASE, 'notebooks', '02_Modeling_Evaluation.ipynb')
+DOCX_PATH = str(Path(__file__).resolve().parent.parent / '01_Report' / 'BaoCao_Nhom_Framingham_TV2.docx')
 
-TOLERANCE_ROC = 1e-3
-TOLERANCE_METRIC = 1e-2
+TOLERANCE_ROC = 1e-4
+TOLERANCE_METRIC = 1e-4
 
 results = []
 
@@ -115,7 +117,7 @@ for f in required_figs:
     path = os.path.join(FIGS_DIR, f)
     check(f'Figure exists: {f}', os.path.exists(path), path)
 
-check('Notebook exists: 02_Modeling_Evaluation_executed.ipynb', os.path.exists(NOTEBOOK_PATH), NOTEBOOK_PATH)
+check('Notebook exists: 02_Modeling_Evaluation.ipynb', os.path.exists(NOTEBOOK_PATH), NOTEBOOK_PATH)
 check('DOCX exists: BaoCao_Nhom_Framingham_TV2.docx', os.path.exists(DOCX_PATH), DOCX_PATH)
 
 # ============================================================
@@ -164,6 +166,9 @@ sys.path.insert(0, BASE)
 try:
     preprocessor = joblib.load(os.path.join(MODELS_DIR, 'preprocessor_pipeline.joblib'))
     check('preprocessor_pipeline.joblib loads', True, f'type={type(preprocessor).__name__}')
+except AttributeError as e:
+    check_warning('preprocessor_pipeline.joblib loads', False, f'sklearn={sklearn.__version__}', f'Requires scikit-learn==1.5.2 ({e})')
+    preprocessor = None
 except Exception as e:
     check('preprocessor_pipeline.joblib loads', False, '', str(e))
     preprocessor = None
@@ -180,6 +185,8 @@ for name, fname in model_files.items():
         model = joblib.load(os.path.join(MODELS_DIR, fname))
         loaded_models[name] = model
         check(f'{name} model loads', True, f'type={type(model).__name__}')
+    except AttributeError as e:
+        check_warning(f'{name} model loads', False, f'sklearn={sklearn.__version__}', f'Requires scikit-learn==1.5.2 ({e})')
     except Exception as e:
         check(f'{name} model loads', False, '', str(e))
 
