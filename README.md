@@ -39,7 +39,8 @@ BTLHocMay/
 │   ├── verify_project.py                 # Script kiểm tra cấu trúc & mã nguồn tự động
 │   ├── app.py                            # Webapp Live Demo bằng Streamlit
 │   └── predict.py                        # Script suy luận mẫu dữ liệu mới (CLI)
-├── 04_Video_Demo/                        # Video ngắn 3 phút demo (khuyến khích)
+├── 04_Video_Demo/
+│   └── Video_Demo_Nhom02.mp4             # Video demo 3 phút chạy hệ thống
 ├── README.md                             # Hướng dẫn cài đặt và mô tả dự án
 └── requirements.txt                      # Danh sách thư viện & phiên bản chuẩn
 ```
